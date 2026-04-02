@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>7-Dars: Flexbox ga kirish</title>
+    <meta name="description" content="PDP Junior Frontend kursi. 7-Dars: Flexbox, justify-content, align-items, flex-direction va Mega Lab.">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- TailwindCSS Configuration -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#00E0EF',
+                        'primary-soft': 'rgba(0, 224, 239, 0.15)',
+                        dark: '#002930',
+                        'surface-light': '#F8FAFC',
+                        'border-soft': '#E2E8F0',
+                        'accent-blue': '#3B82F6',
+                        'accent-pink': '#EC4899',
+                        'accent-purple': '#8B5CF6',
+                        'accent-yellow': '#F59E0B'
+                    },
+                    fontFamily: {
+                        sans: ['Roboto', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for Layout and Animations -->
+    <style>
+        body {
+            background-color: #F8FAFC; 
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(0, 224, 239, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 224, 239, 0.1) 0px, transparent 50%);
+            color: #002930;
+            overflow: hidden; /* Scroll butunlay yopiladi */
+            touch-action: pan-y pinch-zoom;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(0, 41, 48, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 41, 48, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #presentation-area {
+            position: relative;
+            width: 1280px;
+            height: 720px;
+            background-color: transparent;
+            overflow: hidden;
+            transform-origin: center center;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        *:focus-visible { outline: 3px solid #00E0EF; outline-offset: 3px; border-radius: 4px; }
+
+        /* SAFE AREA SLIDE ARCHITECTURE */
+        .slide {
+            position: absolute;
+            top: 90px;    /* Logo joyi */
+            bottom: 80px; /* Navigatsiya joyi */
+            left: 0;
+            right: 0;
+            opacity: 0;
+            transform: translateX(40px);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+            pointer-events: none;
+            visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+            visibility: visible;
+            z-index: 10;
+        }
+        .slide.previous { transform: translateX(-40px); }
+
+        .slide-inner {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Markazlash */
+            width: 100%;
+            max-width: 1152px;
+            margin: 0 auto;
+            padding: 10px 48px;
+        }
+
+        /* Animations */
+        .slide.active .stagger-1 { animation: slideUpFade 0.5s ease forwards 0.1s; opacity: 0; }
+        .slide.active .stagger-2 { animation: slideUpFade 0.5s ease forwards 0.2s; opacity: 0; }
+        .slide.active .stagger-3 { animation: slideUpFade 0.5s ease forwards 0.3s; opacity: 0; }
+        .slide.active .stagger-4 { animation: slideUpFade 0.5s ease forwards 0.4s; opacity: 0; }
+        .slide.active .stagger-5 { animation: slideUpFade 0.5s ease forwards 0.5s; opacity: 0; }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* Code Block */
+        pre.code-block {
+            background: #002930; color: #F8FAFC; padding: 1.25rem; border-radius: 0.75rem;
+            border-left: 5px solid #00E0EF; font-size: 0.95rem; line-height: 1.5;
+            box-shadow: 0 10px 20px -5px rgba(0, 41, 48, 0.2); font-family: 'Fira Code', monospace; overflow-x: hidden;
+        }
+        .tag { color: #F472B6; } .attr { color: #00E0EF; } .val { color: #FDE047; } 
+
+        /* Lab Button Styles */
+        .lab-btn {
+            padding: 8px 12px; border-radius: 8px; border: 2px solid transparent;
+            background-color: #f1f5f9; color: #334155; font-weight: 600; font-size: 13px;
+            cursor: pointer; transition: all 0.2s; text-align: left;
+        }
+        .lab-btn:hover { background-color: #e2e8f0; }
+        .lab-btn.active { background-color: #00E0EF; color: #002930; border-color: #002930; }
+
+        /* Wagons */
+        .wagon {
+            background-color: #3B82F6; color: white; font-weight: 900; display: flex;
+            align-items: center; justify-content: center; border-radius: 12px; font-size: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .wagon-1 { background-color: #EC4899; }
+        .wagon-2 { background-color: #8B5CF6; }
+        .wagon-3 { background-color: #F59E0B; }
+    </style>
+</head>
+<body class="font-sans antialiased text-dark selection:bg-primary selection:text-dark">
+
+    <div id="presentation-area" class="bg-surface-light">
+
+        <!-- HEADER LOGO -->
+        <header class="absolute top-6 left-8 z-50 pointer-events-none flex items-center gap-3">
+            <div class="bg-white/80 backdrop-blur-md p-2 rounded-2xl shadow-sm border border-border-soft flex items-center gap-3 pointer-events-auto">
+                <img src="./logo.png" alt="" width="100">
+            </div>
+        </header>
+
+        <!-- SLIDES -->
+        <main id="slides-container" class="relative w-full h-full overflow-hidden">
+            
+            <!-- 1. INTRO -->
+            <article class="slide active" id="slide-1" aria-hidden="false">
+                <div class="slide-inner items-center text-center">
+                    <div class="stagger-1 w-32 h-32 bg-primary-soft text-primary rounded-3xl flex items-center justify-center text-6xl mb-8 shadow-inner border border-primary/30 rotate-12 animate-pop">
+                        <i class="fa-solid fa-cubes -rotate-12"></i>
+                    </div>
+                    <h1 class="stagger-2 text-5xl md:text-7xl font-black text-dark mb-6 leading-tight">
+                        Flexbox <br>
+                        <span class="text-primary text-4xl md:text-5xl mt-2 block">Sehrli Qutilar Olami</span>
+                    </h1>
+                    <p class="stagger-3 text-xl md:text-2xl text-slate-600 max-w-3xl font-medium mb-12 leading-relaxed">
+                        Qanday qilib elementlarni bitta qatorga to'g'ri tizish yoki ularni ekranning qoq o'rtasiga joylash mumkin? Bugun CSS'ning eng zo'r sirlarini ochamiz!
+                    </p>
+                    <div class="stagger-4">
+                        <button onclick="nextSlide()" class="bg-dark text-white font-bold text-xl px-10 py-4 rounded-xl shadow-lg hover:bg-primary hover:text-dark transition-all duration-300 flex items-center gap-3 focus:outline-none">
+                            Sehrni Boshlash <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 2. IT FACT -->
+            <article class="slide" id="slide-2" aria-hidden="true">
+                <div class="slide-inner items-center text-center">
+                    <div class="stagger-1 w-24 h-24 bg-yellow-100 text-yellow-500 rounded-full flex items-center justify-center text-5xl mb-6 shadow-inner border border-yellow-200 animate-pop">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </div>
+                    <h2 class="stagger-2 text-4xl md:text-5xl font-black text-dark mb-8 border-b-4 border-yellow-400 inline-block pb-2">Bilasizmi? "Qorong'u o'tmish" 🦕</h2>
+                    
+                    <div class="stagger-3 w-full bg-white p-12 rounded-3xl shadow-sm border border-border-soft relative max-w-4xl mx-auto">
+                        <i class="fa-solid fa-quote-left text-4xl text-border-soft absolute top-6 left-6"></i>
+                        <p class="text-xl md:text-2xl text-slate-700 leading-relaxed font-medium z-10 relative px-8">
+                            Eski zamonlarda dasturchilar 3 ta qutini yonma-yon qo'yish uchun juda ko'p azob chekishgan! Ular <code>float: left</code> degan hiyladan foydalanishgan va sayt ko'pincha buzilib ketar edi.
+                            <br><br>
+                            2009-yilda <strong>Flexbox</strong> ixtiro qilindi va dasturchilar hayoti butunlay o'zgardi! Endi elementlarni joylashtirish huddi <strong>LEGO</strong> o'ynagandek oson!
+                        </p>
+                        <i class="fa-solid fa-quote-right text-4xl text-border-soft absolute bottom-6 right-6"></i>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 3. FLEXBOX NIMA? -->
+            <article class="slide" id="slide-3" aria-hidden="true">
+                <div class="slide-inner">
+                    <div class="w-full text-left mb-6">
+                        <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block pb-2">Flexbox o'zi nima? 📦</h2>
+                        <p class="stagger-2 text-xl text-slate-600 font-medium leading-relaxed">
+                            Flexbox (Flexible Box) — bu HTML qutilarini qator (yoki ustun) shaklida oson, egiluvchan va mukammal tekislikda joylashtirib beruvchi maxsus <strong>CSS texnologiyasi</strong>.
+                        </p>
+                    </div>
+
+                    <div class="stagger-3 grid grid-cols-2 gap-8 w-full mt-4">
+                        <div class="bg-white p-8 rounded-3xl shadow-sm border border-border-soft flex flex-col items-center text-center">
+                            <h3 class="text-2xl font-bold text-red-500 mb-6 flex justify-center items-center gap-3">
+                                <i class="fa-solid fa-ban"></i> Flexboxsiz holat
+                            </h3>
+                            <div class="w-full bg-slate-100 border border-slate-300 rounded-xl p-4 flex flex-col gap-2">
+                                <div class="bg-slate-800 text-white font-bold p-3 rounded">Quti 1</div>
+                                <div class="bg-slate-800 text-white font-bold p-3 rounded">Quti 2</div>
+                                <div class="bg-slate-800 text-white font-bold p-3 rounded">Quti 3</div>
+                            </div>
+                            <p class="text-slate-500 mt-4 font-medium">Qutilar bir-birini pastga itarib yuboradi (Block xususiyati).</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl shadow-sm border-2 border-primary flex flex-col items-center text-center relative overflow-hidden">
+                            <div class="absolute top-0 right-0 bg-primary text-dark font-bold px-4 py-1 rounded-bl-xl text-sm">display: flex</div>
+                            <h3 class="text-2xl font-bold text-accent-blue mb-6 flex justify-center items-center gap-3">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Flexbox holati
+                            </h3>
+                            <div class="w-full bg-primary-soft border border-primary rounded-xl p-4 flex gap-2 h-[155px]">
+                                <div class="bg-accent-blue text-white font-bold flex-1 flex items-center justify-center rounded">1</div>
+                                <div class="bg-accent-pink text-white font-bold flex-1 flex items-center justify-center rounded">2</div>
+                                <div class="bg-accent-yellow text-white font-bold flex-1 flex items-center justify-center rounded text-dark">3</div>
+                            </div>
+                            <p class="text-slate-600 mt-4 font-bold">Ular darhol yonma-yon va bir xil o'lchamda tiziladi!</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 4. OTA VA BOLA (POYEZD) -->
+            <article class="slide" id="slide-4" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Ota va Bola qoidasi (Poyezd) 🚂</h2>
+                    <p class="stagger-2 text-xl text-slate-600 font-medium mb-6 leading-relaxed">
+                        Flexbox ning <strong>eng katta siri:</strong> Biz qoidalarni qutilarning o'ziga emas, ularni ushlab turgan Ota qutiga (Containerga) beramiz! Ota - lokomotiv, bolalar - vagonlar.
+                    </p>
+
+                    <div class="stagger-3 bg-white p-8 rounded-3xl shadow-sm border border-border-soft w-full flex flex-col gap-6">
+                        
+                        <div class="bg-slate-800 p-6 rounded-2xl relative border-4 border-primary overflow-hidden">
+                            <span class="absolute top-2 left-3 text-primary font-bold font-mono text-sm">.ota-quti (display: flex)</span>
+                            
+                            <div class="mt-6 flex gap-4 items-center">
+                                <!-- Engine -->
+                                <div class="w-20 h-20 bg-primary rounded-xl flex items-center justify-center text-4xl text-dark shrink-0 z-10 shadow-lg"><i class="fa-solid fa-train-tram"></i></div>
+                                <div class="h-2 w-6 bg-slate-600 shrink-0"></div>
+                                <!-- Wagons -->
+                                <div class="flex-1 h-16 bg-accent-blue rounded-lg flex items-center justify-center text-white font-black text-lg">Bola 1</div>
+                                <div class="h-2 w-4 bg-slate-600 shrink-0"></div>
+                                <div class="flex-1 h-16 bg-accent-pink rounded-lg flex items-center justify-center text-white font-black text-lg">Bola 2</div>
+                                <div class="h-2 w-4 bg-slate-600 shrink-0"></div>
+                                <div class="flex-1 h-16 bg-accent-yellow rounded-lg flex items-center justify-center text-dark font-black text-lg">Bola 3</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-8 items-center">
+                            <div class="w-1/2">
+                                <pre class="code-block"><span class="tag">.ota-quti</span> {
+  <span class="attr">display</span>: <span class="val">flex</span>;
+}</pre>
+                            </div>
+                            <div class="w-1/2 text-lg text-slate-600 font-medium">
+                                Shunday deb yozsak, lokomotiv (ota) ishga tushadi va ichidagi barcha vagonlarni (bolalarni) o'ziga avtomat tortib yonma-yon qilib oladi.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 5. FLEX-DIRECTION -->
+            <article class="slide" id="slide-5" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">O'qlar va Yo'nalish: flex-direction 🧭</h2>
+                    <p class="stagger-2 text-lg text-slate-600 font-medium mb-6">
+                        Poyezd qaysi tomonga yurishini (yoki qator/ustun bo'lishini) shu qoida belgilaydi.
+                    </p>
+
+                    <div class="stagger-3 grid grid-cols-4 gap-6 w-full h-[320px]">
+                        <div class="bg-white rounded-2xl shadow-sm border border-border-soft p-4 flex flex-col h-full hover:border-primary transition">
+                            <h4 class="font-bold text-dark text-center font-mono mb-2">row <span class="text-xs text-slate-400">(default)</span></h4>
+                            <div class="bg-slate-100 flex-grow rounded-lg flex flex-row gap-2 p-2 items-center border border-slate-200">
+                                <div class="w-8 h-8 bg-blue-500 rounded text-white flex items-center justify-center font-bold text-xs">1</div>
+                                <div class="w-8 h-8 bg-blue-500 rounded text-white flex items-center justify-center font-bold text-xs">2</div>
+                                <div class="w-8 h-8 bg-blue-500 rounded text-white flex items-center justify-center font-bold text-xs">3</div>
+                                <i class="fa-solid fa-arrow-right text-primary ml-auto text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-border-soft p-4 flex flex-col h-full hover:border-primary transition">
+                            <h4 class="font-bold text-dark text-center font-mono mb-2">row-reverse</h4>
+                            <div class="bg-slate-100 flex-grow rounded-lg flex flex-row-reverse gap-2 p-2 items-center border border-slate-200">
+                                <div class="w-8 h-8 bg-pink-500 rounded text-white flex items-center justify-center font-bold text-xs">1</div>
+                                <div class="w-8 h-8 bg-pink-500 rounded text-white flex items-center justify-center font-bold text-xs">2</div>
+                                <div class="w-8 h-8 bg-pink-500 rounded text-white flex items-center justify-center font-bold text-xs">3</div>
+                                <i class="fa-solid fa-arrow-left text-pink-500 mr-auto text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-border-soft p-4 flex flex-col h-full hover:border-primary transition">
+                            <h4 class="font-bold text-dark text-center font-mono mb-2">column</h4>
+                            <div class="bg-slate-100 flex-grow rounded-lg flex flex-col gap-2 p-2 items-center border border-slate-200">
+                                <div class="w-full h-8 bg-purple-500 rounded text-white flex items-center justify-center font-bold text-xs">1</div>
+                                <div class="w-full h-8 bg-purple-500 rounded text-white flex items-center justify-center font-bold text-xs">2</div>
+                                <div class="w-full h-8 bg-purple-500 rounded text-white flex items-center justify-center font-bold text-xs">3</div>
+                                <i class="fa-solid fa-arrow-down text-purple-500 mt-auto text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-border-soft p-4 flex flex-col h-full hover:border-primary transition">
+                            <h4 class="font-bold text-dark text-center font-mono mb-2">column-reverse</h4>
+                            <div class="bg-slate-100 flex-grow rounded-lg flex flex-col-reverse gap-2 p-2 items-center border border-slate-200">
+                                <div class="w-full h-8 bg-yellow-500 rounded text-dark flex items-center justify-center font-bold text-xs">1</div>
+                                <div class="w-full h-8 bg-yellow-500 rounded text-dark flex items-center justify-center font-bold text-xs">2</div>
+                                <div class="w-full h-8 bg-yellow-500 rounded text-dark flex items-center justify-center font-bold text-xs">3</div>
+                                <i class="fa-solid fa-arrow-up text-yellow-500 mb-auto text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 6. JUSTIFY-CONTENT -->
+            <article class="slide" id="slide-6" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Asosiy O'qda tekislash: justify-content 📏</h2>
+                    <p class="stagger-2 text-lg text-slate-600 font-medium mb-6">
+                        Poyezdimiz gorizontal (row) ketayotganda, vagonlarni <strong>gorizontal</strong> holatda qanday taxlashni belgilaydi.
+                    </p>
+
+                    <div class="stagger-3 flex gap-8 w-full h-[320px]">
+                        <!-- Controls -->
+                        <div class="w-1/3 bg-white p-6 rounded-3xl shadow-sm border border-border-soft flex flex-col gap-2 justify-center">
+                            <button onclick="setJustify('flex-start')" class="jc-btn active lab-btn">flex-start (Boshiga)</button>
+                            <button onclick="setJustify('center')" class="jc-btn lab-btn">center (O'rtaga)</button>
+                            <button onclick="setJustify('flex-end')" class="jc-btn lab-btn">flex-end (Oxiriga)</button>
+                            <button onclick="setJustify('space-between')" class="jc-btn lab-btn">space-between (Chetlarga)</button>
+                            <button onclick="setJustify('space-around')" class="jc-btn lab-btn">space-around (Atrofiga)</button>
+                            <button onclick="setJustify('space-evenly')" class="jc-btn lab-btn">space-evenly (Teng oraliq)</button>
+                        </div>
+
+                        <!-- Sandbox -->
+                        <div class="w-2/3 bg-slate-800 rounded-3xl p-6 border-4 border-slate-600 flex flex-col relative overflow-hidden shadow-inner">
+                            <span class="absolute top-3 left-4 font-mono text-primary text-sm font-bold opacity-80">.ota-quti</span>
+                            <div id="jc-container" class="w-full h-full flex flex-row items-center transition-all duration-500 ease-in-out" style="justify-content: flex-start;">
+                                <div class="wagon wagon-1 w-20 h-20 mx-1">1</div>
+                                <div class="wagon wagon-2 w-20 h-20 mx-1">2</div>
+                                <div class="wagon wagon-3 w-20 h-20 mx-1">3</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 7. ALIGN-ITEMS -->
+            <article class="slide" id="slide-7" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Qarama-qarshi o'qda tekislash: align-items ↕️</h2>
+                    <p class="stagger-2 text-lg text-slate-600 font-medium mb-6">
+                        Agar <code>justify-content</code> gorizontal ishlasa, <code>align-items</code> elementlarni <strong>vertikal</strong> (tepa-past) tekislaydi.
+                    </p>
+
+                    <div class="stagger-3 flex gap-8 w-full h-[320px]">
+                        <!-- Controls -->
+                        <div class="w-1/3 bg-white p-6 rounded-3xl shadow-sm border border-border-soft flex flex-col gap-3 justify-center">
+                            <button onclick="setAlign('stretch')" class="ai-btn active lab-btn">stretch (Cho'zish - Default)</button>
+                            <button onclick="setAlign('flex-start')" class="ai-btn lab-btn">flex-start (Tepaga)</button>
+                            <button onclick="setAlign('center')" class="ai-btn lab-btn">center (Markazga)</button>
+                            <button onclick="setAlign('flex-end')" class="ai-btn lab-btn">flex-end (Pastga)</button>
+                            <button onclick="setAlign('baseline')" class="ai-btn lab-btn">baseline (Yozuv chizig'iga)</button>
+                        </div>
+
+                        <!-- Sandbox -->
+                        <div class="w-2/3 bg-slate-800 rounded-3xl p-6 border-4 border-slate-600 flex flex-row justify-center relative overflow-hidden shadow-inner">
+                            <span class="absolute top-3 left-4 font-mono text-primary text-sm font-bold opacity-80">.ota-quti</span>
+                            <div id="ai-container" class="w-full h-full flex flex-row justify-center transition-all duration-500 ease-in-out bg-slate-700/50 rounded-xl" style="align-items: stretch;">
+                                <div class="wagon wagon-1 w-24 mx-2 !text-5xl">A</div>
+                                <div class="wagon wagon-2 w-24 mx-2 !text-2xl">B</div>
+                                <div class="wagon wagon-3 w-24 mx-2 !text-sm">C</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 8. O'QLAR ALMASHINUVI -->
+            <article class="slide" id="slide-8" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Muhim Qoida: O'qlar almashinuvi 🔄</h2>
+                    <p class="stagger-2 text-xl text-slate-600 font-medium mb-8 leading-relaxed">
+                        Agar biz <code>flex-direction: column;</code> qilsak (poyezd pastga yursa), qoidalar almashadi! <br>
+                        <strong>justify-content</strong> vertikalga, <strong>align-items</strong> esa gorizontalga javob berishni boshlaydi.
+                    </p>
+
+                    <div class="stagger-3 grid grid-cols-2 gap-10">
+                        <div class="bg-white p-8 rounded-3xl shadow-sm border-2 border-primary flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-dark text-xl mb-2">flex-direction: row;</h3>
+                                <p class="text-sm text-slate-500 mb-1"><i class="fa-solid fa-arrows-left-right text-blue-500 mr-2 text-lg"></i> justify-content</p>
+                                <p class="text-sm text-slate-500"><i class="fa-solid fa-arrows-up-down text-pink-500 mr-2 text-lg"></i> align-items</p>
+                            </div>
+                            <div class="flex gap-2 bg-slate-100 p-3 rounded-lg border border-slate-300">
+                                <div class="w-8 h-8 bg-blue-500 rounded"></div>
+                                <div class="w-8 h-8 bg-blue-500 rounded"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl shadow-sm border-2 border-accent-purple flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-dark text-xl mb-2">flex-direction: column;</h3>
+                                <p class="text-sm text-slate-500 mb-1"><i class="fa-solid fa-arrows-up-down text-blue-500 mr-2 text-lg"></i> justify-content</p>
+                                <p class="text-sm text-slate-500"><i class="fa-solid fa-arrows-left-right text-pink-500 mr-2 text-lg"></i> align-items</p>
+                            </div>
+                            <div class="flex flex-col gap-2 bg-slate-100 p-3 rounded-lg border border-slate-300 h-24">
+                                <div class="w-8 h-8 bg-purple-500 rounded"></div>
+                                <div class="w-8 h-8 bg-purple-500 rounded"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 9. GAP VA WRAP -->
+            <article class="slide" id="slide-9" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Sehrli oraliq: gap va flex-wrap 🪄</h2>
+                    
+                    <div class="stagger-3 grid grid-cols-2 gap-8 w-full h-[320px]">
+                        <!-- Gap -->
+                        <div class="bg-white rounded-3xl shadow-sm border border-border-soft p-6 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold text-accent-blue font-mono mb-2">gap: 20px;</h3>
+                                <p class="text-sm text-slate-600 mb-4">Vagonlar orasidagi masofani bir xilda ochadi. Margin shart emas!</p>
+                            </div>
+                            <div class="flex bg-slate-100 p-4 rounded-xl border border-slate-300 justify-center mt-auto">
+                                <div class="w-12 h-12 bg-blue-500 rounded-lg"></div>
+                                <div class="w-10 flex items-center justify-center text-red-500 font-bold text-xs relative">
+                                    <span class="absolute border-t-2 border-red-500 w-full"></span>gap
+                                </div>
+                                <div class="w-12 h-12 bg-blue-500 rounded-lg"></div>
+                            </div>
+                        </div>
+
+                        <!-- Wrap -->
+                        <div class="bg-white rounded-3xl shadow-sm border border-border-soft p-6 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold text-accent-pink font-mono mb-2">flex-wrap: wrap;</h3>
+                                <p class="text-sm text-slate-600 mb-4">Vagonlar qutiga sig'may qolsa, siqilib xunuk bo'lmasdan, chiroyli bo'lib keyingi qatorga tushadi.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 bg-slate-100 p-4 rounded-xl border border-slate-300 justify-center w-full h-[120px] overflow-hidden mt-auto">
+                                <div class="w-16 h-10 bg-pink-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-10 bg-pink-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-10 bg-pink-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-10 bg-pink-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-10 bg-pink-500 rounded flex-shrink-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 10. ALIGN CONTENT & ALIGN SELF -->
+            <article class="slide" id="slide-10" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block self-start pb-2">Ilg'or usullar: align-content & align-self 🚀</h2>
+                    <p class="stagger-2 text-lg text-slate-600 font-medium mb-6">
+                        Yana ikkita zo'r xususiyat bor, ular murakkab joylashuvlarni oson qiladi!
+                    </p>
+
+                    <div class="stagger-3 grid grid-cols-2 gap-8 w-full h-[320px]">
+                        <!-- Align Content -->
+                        <div class="bg-white rounded-3xl shadow-sm border border-border-soft p-6 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-xl font-bold text-purple-500 font-mono mb-2">align-content</h3>
+                                <p class="text-sm text-slate-600">Agar <code>wrap</code> qilsangiz, ko'p qatorlar paydo bo'ladi. Bu <strong>qatorlar orasidagi</strong> bo'shliqni boshqaradi.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 bg-slate-800 p-2 rounded-xl h-[120px] content-center mt-auto justify-center">
+                                <div class="w-16 h-8 bg-purple-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-8 bg-purple-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-8 bg-purple-500 rounded flex-shrink-0"></div>
+                                <div class="w-16 h-8 bg-purple-500 rounded flex-shrink-0"></div>
+                            </div>
+                        </div>
+
+                        <!-- Align Self -->
+                        <div class="bg-white rounded-3xl shadow-sm border border-border-soft p-6 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-xl font-bold text-yellow-500 font-mono mb-2">align-self</h3>
+                                <p class="text-sm text-slate-600">DIQQAT: Bu <strong class="text-red-500">Bola elementga</strong> beriladi! Ota qoidaga bo'ysunmasdan, FAQAT O'ZINI alohida vertikal tekislaydi.</p>
+                            </div>
+                            <div class="flex gap-2 bg-slate-800 p-4 rounded-xl h-[120px] items-start mt-auto justify-center">
+                                <div class="w-16 h-8 bg-blue-500 rounded"></div>
+                                <div class="w-16 h-8 bg-yellow-500 rounded self-end flex items-center justify-center font-bold text-[10px]">self-end</div>
+                                <div class="w-16 h-8 bg-blue-500 rounded"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 11. BARCHA XUSUSIYATLAR LAB (MEGA LAB) -->
+            <article class="slide" id="slide-11" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-3xl md:text-4xl font-black text-dark mb-4 border-b-4 border-primary inline-block pb-2">Mega Laboratoriya 🧪</h2>
+                    <p class="stagger-2 text-lg text-slate-600 font-medium mb-6">Barcha qoidalarni birgalikda ishlatib ko'ramiz! Xususiyatlarni o'zgartirib kuzating.</p>
+
+                    <div class="stagger-3 flex gap-6 w-full h-[360px]">
+                        <!-- Controls -->
+                        <div class="w-1/3 bg-white p-5 rounded-3xl shadow-sm border border-border-soft flex flex-col gap-3 justify-center text-sm">
+                            <div class="flex flex-col">
+                                <label class="font-bold text-dark mb-1">flex-direction:</label>
+                                <select id="super-fd" class="bg-slate-100 border border-slate-300 rounded-lg p-2 font-mono text-sm focus:border-primary focus:outline-none cursor-pointer" onchange="updateSuperLab()">
+                                    <option value="row">row</option>
+                                    <option value="column">column</option>
+                                    <option value="row-reverse">row-reverse</option>
+                                    <option value="column-reverse">column-reverse</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="font-bold text-dark mb-1">justify-content:</label>
+                                <select id="super-jc" class="bg-slate-100 border border-slate-300 rounded-lg p-2 font-mono text-sm focus:border-primary focus:outline-none cursor-pointer" onchange="updateSuperLab()">
+                                    <option value="flex-start">flex-start</option>
+                                    <option value="center">center</option>
+                                    <option value="flex-end">flex-end</option>
+                                    <option value="space-between">space-between</option>
+                                    <option value="space-around">space-around</option>
+                                    <option value="space-evenly">space-evenly</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="font-bold text-dark mb-1">align-items:</label>
+                                <select id="super-ai" class="bg-slate-100 border border-slate-300 rounded-lg p-2 font-mono text-sm focus:border-primary focus:outline-none cursor-pointer" onchange="updateSuperLab()">
+                                    <option value="stretch">stretch</option>
+                                    <option value="flex-start">flex-start</option>
+                                    <option value="center">center</option>
+                                    <option value="flex-end">flex-end</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="font-bold text-dark mb-1">flex-wrap:</label>
+                                <select id="super-fw" class="bg-slate-100 border border-slate-300 rounded-lg p-2 font-mono text-sm focus:border-primary focus:outline-none cursor-pointer" onchange="updateSuperLab()">
+                                    <option value="nowrap">nowrap</option>
+                                    <option value="wrap">wrap</option>
+                                    <option value="wrap-reverse">wrap-reverse</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col mt-2">
+                                <label class="font-bold text-dark mb-1 flex justify-between"><span>gap:</span> <span id="super-gap-val" class="text-primary font-mono bg-primary-soft px-2 rounded">10px</span></label>
+                                <input type="range" id="super-gap" min="0" max="50" value="10" class="w-full accent-primary cursor-pointer" oninput="updateSuperLab()">
+                            </div>
+                        </div>
+
+                        <!-- Sandbox -->
+                        <div class="w-2/3 bg-slate-800 rounded-3xl p-6 border-4 border-slate-600 flex flex-col relative overflow-hidden shadow-inner">
+                            <span class="absolute top-3 left-4 font-mono text-primary text-sm font-bold opacity-80">.ota-quti</span>
+                            
+                            <div id="super-container" class="w-full h-full flex transition-all duration-500 ease-in-out bg-slate-700/50 rounded-xl overflow-hidden" style="flex-direction: row; justify-content: flex-start; align-items: stretch; flex-wrap: nowrap; gap: 10px; padding: 10px;">
+                                <div class="wagon wagon-1 w-16 min-h-[60px] text-lg flex-shrink-0">1</div>
+                                <div class="wagon wagon-2 w-20 min-h-[80px] text-xl flex-shrink-0">2</div>
+                                <div class="wagon wagon-3 w-16 min-h-[60px] text-lg flex-shrink-0">3</div>
+                                <div class="wagon bg-emerald-500 w-24 min-h-[70px] text-xl flex-shrink-0 text-white flex items-center justify-center font-bold rounded-xl shadow-md">4</div>
+                                <div class="wagon bg-red-500 w-16 min-h-[60px] text-lg flex-shrink-0 text-white flex items-center justify-center font-bold rounded-xl shadow-md">5</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 12. PRACTICE -->
+            <article class="slide" id="slide-12" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-4xl md:text-5xl font-black text-dark mb-6 border-b-4 border-primary inline-block self-start pb-2">Amaliy Mashg'ulot 💻</h2>
+                    
+                    <div class="stagger-2 bg-white p-10 rounded-3xl shadow-sm border border-border-soft flex gap-10 items-center">
+                        <div class="w-1/2 space-y-6">
+                            <h3 class="text-3xl font-bold text-primary mb-2">Loyiha: Xizmatlar Kartalari</h3>
+                            <p class="text-lg text-slate-600 mb-4">
+                                Flexbox yordamida 3 ta loyiha kartasini ekranning qoq o'rtasida va orasini bir xil ochiq qilib joylaymiz.
+                            </p>
+                            <ul class="text-slate-700 space-y-3 list-decimal pl-6 font-bold text-base">
+                                <li>Ota quti (<code>.container</code>) ga <code class="text-primary font-mono bg-slate-100 px-2 rounded">display: flex;</code> beramiz.</li>
+                                <li>Oralarini ochish uchun <code class="text-primary font-mono bg-slate-100 px-2 rounded">gap: 20px;</code>.</li>
+                                <li>Gorizontal markazlash uchun <code class="text-primary font-mono bg-slate-100 px-2 rounded">justify-content: center;</code> yozamiz.</li>
+                            </ul>
+                        </div>
+
+                        <div class="w-1/2 flex justify-center">
+                            <!-- Target UI Result -->
+                            <div class="w-full bg-slate-100 border border-slate-300 rounded-3xl p-6 shadow-inner flex items-center justify-center gap-4 h-64 overflow-hidden">
+                                <div class="w-24 h-36 bg-white rounded-xl shadow-md border border-slate-200 flex flex-col hover:-translate-y-2 transition-transform cursor-pointer">
+                                    <div class="h-16 bg-blue-400 rounded-t-lg"></div>
+                                    <div class="p-2 text-[10px] font-bold text-slate-600 mt-2 text-center">Loyiha 1</div>
+                                </div>
+                                <div class="w-24 h-36 bg-white rounded-xl shadow-md border border-slate-200 flex flex-col hover:-translate-y-2 transition-transform cursor-pointer">
+                                    <div class="h-16 bg-pink-400 rounded-t-lg"></div>
+                                    <div class="p-2 text-[10px] font-bold text-slate-600 mt-2 text-center">Loyiha 2</div>
+                                </div>
+                                <div class="w-24 h-36 bg-white rounded-xl shadow-md border border-slate-200 flex flex-col hover:-translate-y-2 transition-transform cursor-pointer">
+                                    <div class="h-16 bg-yellow-400 rounded-t-lg"></div>
+                                    <div class="p-2 text-[10px] font-bold text-slate-600 mt-2 text-center">Loyiha 3</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stagger-3 text-center mt-6">
+                        <p class="font-bold text-slate-500 text-xl">Kodni VS Code'da Ustoz bilan yozamiz!</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 13. QUIZ -->
+            <article class="slide" id="slide-13" aria-hidden="true">
+                <div class="slide-inner items-center text-center">
+                    <h2 class="stagger-1 text-5xl font-black text-dark mb-10">Bilimni Sinaymiz 🧠</h2>
+                    
+                    <div class="stagger-2 w-full max-w-4xl bg-white p-12 rounded-3xl shadow-sm border border-border-soft text-center">
+                        <p class="text-2xl text-slate-700 font-bold mb-10 leading-relaxed">
+                            Flexbox orqali qutining ichidagi bolalarni <span class="text-accent-blue border-b-4 border-accent-blue">gorizontal (chapdan-o'ngga) markazlashtirish</span> uchun qaysi kod yoziladi? (Flex-direction: row holatida)
+                        </p>
+                        
+                        <div class="flex flex-col gap-5 text-left">
+                            <button onclick="checkQuiz(this, false)" class="quiz-btn bg-surface-light border-2 border-border-soft text-slate-700 font-mono font-bold text-xl p-5 rounded-2xl hover:border-primary hover:bg-primary-soft transition-all focus:outline-none">
+                                A) align-items: center;
+                            </button>
+                            <button onclick="checkQuiz(this, true)" class="quiz-btn bg-surface-light border-2 border-border-soft text-slate-700 font-mono font-bold text-xl p-5 rounded-2xl hover:border-primary hover:bg-primary-soft transition-all focus:outline-none">
+                                B) justify-content: center;
+                            </button>
+                            <button onclick="checkQuiz(this, false)" class="quiz-btn bg-surface-light border-2 border-border-soft text-slate-700 font-mono font-bold text-xl p-5 rounded-2xl hover:border-primary hover:bg-primary-soft transition-all focus:outline-none">
+                                C) align-self: center;
+                            </button>
+                        </div>
+
+                        <div id="quiz-result" class="mt-8 text-2xl font-black hidden transition-all"></div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 14. HOMEWORK -->
+            <article class="slide" id="slide-14" aria-hidden="true">
+                <div class="slide-inner">
+                    <h2 class="stagger-1 text-4xl md:text-5xl font-black text-dark mb-8 border-b-4 border-primary inline-block self-start pb-2">Xulosa va Uyga Vazifa 📝</h2>
+                    
+                    <div class="stagger-2 bg-white p-10 rounded-3xl shadow-sm border border-border-soft w-full flex gap-12">
+                        <!-- Recap -->
+                        <div class="w-1/3 border-r border-slate-200 pr-6 flex flex-col justify-center">
+                            <h3 class="font-bold text-2xl text-primary mb-6">Esda Saqlang:</h3>
+                            <ul class="space-y-5 text-xl text-slate-600 font-medium">
+                                <li><strong class="text-dark">display: flex;</strong> Doim Ota qutiga beriladi.</li>
+                                <li><strong class="text-accent-blue">justify-content:</strong> Asosiy o'qda tekislaydi.</li>
+                                <li><strong class="text-accent-pink">align-items:</strong> Qarama-qarshi o'qda tekislaydi.</li>
+                                <li><strong class="text-accent-yellow">gap:</strong> Masofani ochadi.</li>
+                                <li><strong class="text-purple-500">align-self:</strong> Bola elementga beriladi.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Homework -->
+                        <div class="w-2/3 flex flex-col justify-center pl-4">
+                            <ul class="space-y-8 text-xl text-slate-700 font-medium">
+                                <li class="flex items-start gap-5">
+                                    <div class="w-12 h-12 bg-primary-soft text-primary rounded-xl flex items-center justify-center flex-shrink-0 font-black text-2xl shadow-sm"><i class="fa-solid fa-gamepad"></i></div>
+                                    <div>
+                                        <h3 class="font-bold text-dark text-xl mb-1">Flexbox Froggy O'yini:</h3>
+                                        <p class="text-slate-500 text-base">Uyda <strong>flexboxfroggy.com</strong> saytiga kirib, baqachalarni to'g'ri joyiga tushirish o'yinini o'ynang (Kamida 15 ta level).</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-5">
+                                    <div class="w-12 h-12 bg-primary-soft text-primary rounded-xl flex items-center justify-center flex-shrink-0 font-black text-2xl shadow-sm"><i class="fa-solid fa-cubes"></i></div>
+                                    <div>
+                                        <h3 class="font-bold text-dark text-xl mb-1">Kichik Landing Page:</h3>
+                                        <p class="text-slate-500 text-base">Portfolio saytingizdagi 3 ta loyiha kartasini aynan bugungi kod orqali (display: flex) yonma-yon taxlab, ekranni o'rtasiga oling.</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-5">
+                                    <div class="w-12 h-12 bg-primary-soft text-primary rounded-xl flex items-center justify-center flex-shrink-0 font-black text-2xl shadow-sm"><i class="fa-solid fa-keyboard"></i></div>
+                                    <div>
+                                        <h3 class="font-bold text-dark text-xl mb-1">Tezlik:</h3>
+                                        <p class="text-slate-500 text-base">TypingClub: 135-bosqichgacha bajarish.</p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+        </main>
+
+        <!-- 🎮 FIXED NAVIGATION BAR -->
+        <nav class="absolute bottom-0 left-0 w-full h-[80px] bg-white/90 backdrop-blur-xl border-t border-border-soft flex justify-between items-center px-10 z-50">
+            
+            <button id="prevBtn" onclick="prevSlide()" class="w-14 h-14 bg-surface-light border border-border-soft rounded-full flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary transition-all disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-sm" aria-label="Oldingi slayd">
+                <i class="fa-solid fa-chevron-left text-2xl"></i>
+            </button>
+            
+            <div class="flex flex-col items-center flex-grow max-w-lg mx-6">
+                <div id="slideCounter" class="text-base font-mono font-bold text-slate-500 mb-2 tracking-widest" aria-live="polite">
+                    1 / 14
+                </div>
+                <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden" role="progressbar" aria-valuemin="1" aria-valuemax="14" aria-valuenow="1" id="ariaProgress">
+                    <div id="progressBar" class="h-full bg-primary transition-all duration-500 ease-out w-[7.1%]" style="box-shadow: 0 0 10px rgba(0,224,239,0.8);"></div>
+                </div>
+            </div>
+
+            <button id="nextBtn" onclick="nextSlide()" class="w-14 h-14 bg-dark text-primary rounded-full flex items-center justify-center hover:bg-primary hover:text-dark transition-all disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-dark shadow-md" aria-label="Keyingi slayd">
+                <i class="fa-solid fa-chevron-right text-2xl"></i>
+            </button>
+
+        </nav>
+
+    </div>
+
+    <!-- JS LOGIC -->
+    <script>
+        // --- 1. Fixed Aspect Ratio Scaling ---
+        function resizePresentation() {
+            const wrapper = document.getElementById('presentation-area');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            const scaleX = windowWidth / 1280;
+            const scaleY = windowHeight / 720;
+            const scale = Math.min(scaleX, scaleY) * 0.98;
+            
+            wrapper.style.transform = `scale(${scale})`;
+        }
+
+        window.addEventListener('resize', resizePresentation);
+        resizePresentation();
+
+        // --- 2. State Management ---
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        let currentSlideIndex = 0;
+
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const slideCounter = document.getElementById('slideCounter');
+        const progressBar = document.getElementById('progressBar');
+
+        // --- 3. Render Logic ---
+        function renderSlides() {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'previous');
+                slide.setAttribute('aria-hidden', 'true');
+                
+                if (index === currentSlideIndex) {
+                    slide.classList.add('active');
+                    slide.setAttribute('aria-hidden', 'false');
+                } else if (index < currentSlideIndex) {
+                    slide.classList.add('previous');
+                }
+            });
+
+            slideCounter.textContent = `${currentSlideIndex + 1} / ${totalSlides}`;
+            const progressPercent = ((currentSlideIndex + 1) / totalSlides) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            prevBtn.disabled = currentSlideIndex === 0;
+            nextBtn.disabled = currentSlideIndex === totalSlides - 1;
+        }
+
+        // --- 4. Navigation Controls ---
+        window.nextSlide = function() {
+            if (currentSlideIndex < totalSlides - 1) {
+                currentSlideIndex++;
+                renderSlides();
+            }
+        };
+
+        window.prevSlide = function() {
+            if (currentSlideIndex > 0) {
+                currentSlideIndex--;
+                renderSlides();
+            }
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+
+        // Swipe gestures
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+        
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, { passive: true });
+
+        function handleSwipe() {
+            const threshold = 50;
+            if (touchStartX - touchEndX > threshold) {
+                nextSlide();
+            } else if (touchEndX - touchStartX > threshold) {
+                prevSlide();
+            }
+        }
+
+        // --- 5. Interactive Labs ---
+        window.setJustify = function(val) {
+            document.querySelectorAll('.jc-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('jc-container').style.justifyContent = val;
+        };
+
+        window.setAlign = function(val) {
+            document.querySelectorAll('.ai-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('ai-container').style.alignItems = val;
+        };
+
+        // SUPER LAB (YANGI)
+        window.updateSuperLab = function() {
+            const fd = document.getElementById('super-fd').value;
+            const jc = document.getElementById('super-jc').value;
+            const ai = document.getElementById('super-ai').value;
+            const fw = document.getElementById('super-fw').value;
+            const gapVal = document.getElementById('super-gap').value;
+
+            document.getElementById('super-gap-val').textContent = gapVal + 'px';
+
+            const container = document.getElementById('super-container');
+            container.style.flexDirection = fd;
+            container.style.justifyContent = jc;
+            container.style.alignItems = ai;
+            container.style.flexWrap = fw;
+            container.style.gap = gapVal + 'px';
+        };
+
+        // Quiz
+        window.checkQuiz = function(btnElement, isCorrect) {
+            const buttons = document.querySelectorAll('.quiz-btn');
+            buttons.forEach(btn => {
+                btn.className = 'quiz-btn bg-surface-light border-2 border-border-soft text-slate-700 font-mono font-bold text-xl p-5 rounded-2xl transition-all focus:outline-none text-left';
+            });
+
+            const result = document.getElementById('quiz-result');
+            result.classList.remove('hidden', 'text-green-500', 'text-red-500');
+
+            if (isCorrect) {
+                btnElement.className = 'quiz-btn bg-green-50 border-2 border-green-500 text-green-700 font-mono font-bold text-xl p-5 rounded-2xl transition-all focus:outline-none text-left shadow-[0_0_20px_rgba(34,197,94,0.2)]';
+                result.innerHTML = "<i class='fa-solid fa-circle-check mr-2'></i> To'ppa-to'g'ri! Gorizontal o'qda `justify-content` ishlaydi.";
+                result.classList.add('text-green-500', 'animate-pop');
+            } else {
+                btnElement.className = 'quiz-btn bg-red-50 border-2 border-red-500 text-red-700 font-mono font-bold text-xl p-5 rounded-2xl transition-all focus:outline-none text-left shadow-[0_0_20px_rgba(239,68,68,0.2)]';
+                result.innerHTML = "<i class='fa-solid fa-circle-xmark mr-2'></i> Xato. E'tibor bering, gorizontal chiziqqa nima javob berardi?";
+                result.classList.add('text-red-500', 'animate-pop');
+            }
+        };
+
+        // Initialize
+        renderSlides();
+
+    </script>
+</body>
+</html>
